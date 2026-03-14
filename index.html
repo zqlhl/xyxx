@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幸运大抽奖</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>🎉 幸运大抽奖 🎉</h1>
+        <p class="message">点击按钮开始抽奖，看看你的运气如何！</p>
+        <div class="prize" id="prizeDisplay">???</div>
+        <div class="input-container">
+            <button onclick="startLottery()">开始抽奖</button>
+        </div>
+        <p id="result" class="message"></p>
+    </div>
+
+    <script>
+        // 检测设备类型并设置对应的背景图片
+        function setDeviceBackground() {
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            const body = document.body;
+            
+            if (isMobile) {
+                body.style.backgroundImage = "url('sjbz.jpg')";
+            } else {
+                body.style.backgroundImage = "url('biejit.jpg')";
+            }
+        }
+        
+        // 页面加载时立即设置背景
+        setDeviceBackground();
+        
+        let prizes = []; // 奖品列表将从文件加载
+        let isDrawing = false;
+        let drawInterval;
+        let currentPrizeIndex = 0;
+
+        // 获取按钮和显示元素
+        const prizeDisplay = document.getElementById('prizeDisplay');
+        const resultDisplay = document.getElementById('result');
+
+        // 从 prizes.txt 加载奖品列表
+        async function loadPrizes() {
+            try {
+                const response = await fetch('prizes.txt');
+                const text = await response.text();
+                // 将每行作为一个奖品，过滤空行
+                prizes = text.split('\n').filter(line => line.trim() !== '');
+                console.log('奖品列表已加载:', prizes);
+            } catch (error) {
+                console.error('加载奖品列表失败:', error);
+                // 如果加载失败，使用默认奖品
+                prizes = ['奖品 1', '奖品 2', '奖品 3', '奖品 4', '奖品 5'];
+            }
+        }
+
+        // 页面加载时加载奖品列表
+        loadPrizes();
+
+        function startLottery() {
+            if (isDrawing || prizes.length === 0) return;
+            
+            isDrawing = true;
+            resultDisplay.innerText = '抽奖进行中...';
+            currentPrizeIndex = 0; // 重置索引
+            
+            // 快速滚动显示奖品
+            let count = 0;
+            const totalRotations = Math.floor(Math.random() * 10); // 至少转动 20 次
+            
+            drawInterval = setInterval(() => {
+                prizeDisplay.innerText = prizes[currentPrizeIndex];
+                currentPrizeIndex = (currentPrizeIndex + 1) % prizes.length;
+                count++;
+                
+                // 逐渐减慢速度
+                if (count > totalRotations - 3) {
+                    clearInterval(drawInterval);
+                    drawInterval = setInterval(slowDown, 200);
+                }
+            }, 100);
+            
+            function slowDown() {
+                prizeDisplay.innerText = prizes[currentPrizeIndex];
+                currentPrizeIndex = (currentPrizeIndex + 1) % prizes.length;
+                count++;
+                
+                if (count >= totalRotations + 10) {
+                    clearInterval(drawInterval);
+                    finalizePrize();
+                }
+            }
+            
+            function finalizePrize() {
+                // 随机选择奖品
+                const selectedPrizeIndex = Math.floor(Math.random() * prizes.length);
+                const selectedPrize = prizes[selectedPrizeIndex];
+                
+                prizeDisplay.innerText = selectedPrize;
+                resultDisplay.innerText = '';
+                isDrawing = false; // 允许再次抽奖
+            }
+        }
+    </script>
+</body>
+</html>
